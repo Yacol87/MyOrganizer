@@ -1,0 +1,6 @@
+rootProject.name = 'MyOrganizer'
+
+include 'domain'
+include 'application'
+include 'infrastructure'
+include 'web'
