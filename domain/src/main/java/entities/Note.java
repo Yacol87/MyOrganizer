@@ -1,5 +1,6 @@
 package entities;
 
+import Constants.NoteType;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -9,12 +10,14 @@ import java.util.UUID;
 public class Note {
 
     private String id = UUID.randomUUID().toString();
-    private String note;
+    private String noteContent;
     private User user;
+    private NoteType noteType;
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    public Note(String note, User user) {
-        this.note = note;
+    public Note(String noteContent, NoteType noteType, User user) {
+        this.noteContent = noteContent;
         this.user = user;
+        this.noteType = noteType;
     }
 }
