@@ -3,10 +3,10 @@ name: Build
 on:
   push:
     branches: [main, develop]
-  pull_requests:
+  pull_request:
 
 permissions:
-  consents: read
+  contents: read
 
 jobs:
   build:
