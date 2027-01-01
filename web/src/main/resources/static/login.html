@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dev login</title></head>
+<body>
+<button id="login">Sign in with Google</button>
+<p id="status"></p>
+<textarea id="token" rows="12" cols="90" readonly></textarea>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup }
+        from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+    const app = initializeApp({
+        apiKey: "AIzaSyBecUh-PfFO1x5Y9j9VRKSEG0LEg0u5dxE",
+        authDomain: "local-disk-465710-p4.firebaseapp.com"
+    });
+    const auth = getAuth(app);
+
+    document.getElementById("login").onclick = async () => {
+        try {
+            const result = await signInWithPopup(auth, new GoogleAuthProvider());
+            document.getElementById("status").textContent = result.user.email;
+            document.getElementById("token").value = await result.user.getIdToken();
+        } catch (e) {
+            document.getElementById("status").textContent = e.message;
+        }
+    };
+</script>
+</body>
+</html>
