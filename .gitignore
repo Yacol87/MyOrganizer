@@ -28,6 +28,7 @@ local.properties
 # Secrets
 .env
 *service-account*.json
+cloudrun.env.yaml
 
 # OS
 .DS_Store
