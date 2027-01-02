@@ -2,6 +2,7 @@ package io.github.yacol87.myorganizer;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -18,6 +19,8 @@ import androidx.credentials.CredentialManagerCallback;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
@@ -26,6 +29,14 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 
+import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
@@ -33,6 +44,9 @@ public class MainActivity extends AppCompatActivity {
     private FirebaseAuth auth;
     private CredentialManager credentialManager;
     private TextView statusText;
+    private NotesApi notesApi;
+    private Button signInButton;
+    private NoteAdapter noteAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,8 +63,18 @@ public class MainActivity extends AppCompatActivity {
         credentialManager = CredentialManager.create(this);
         statusText = findViewById(R.id.statusText);
 
-        Button signInButton = findViewById(R.id.signInButton);
+        signInButton = findViewById(R.id.signInButton);
         signInButton.setOnClickListener(view -> signIn());
+
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl("https://myorganizer-api-83257510279.europe-west1.run.app/")
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+        notesApi = retrofit.create(NotesApi.class);
+        noteAdapter = new NoteAdapter();
+        RecyclerView notesList = findViewById(R.id.notesList);
+        notesList.setLayoutManager(new LinearLayoutManager(this));
+        notesList.setAdapter(noteAdapter);
         showUser();
     }
 
@@ -92,17 +116,47 @@ public class MainActivity extends AppCompatActivity {
                 .addOnFailureListener(this, e -> showError(e));
     }
 
+    // Step3: get a fresh token from Firebase
+    private void loadNotes(FirebaseUser user) {
+        statusText.setText("Loading notes...");
+        user.getIdToken(false)
+                .addOnSuccessListener(this, result -> requestNotes(result.getToken()))
+                .addOnFailureListener(this, e -> showError(e));
+    }
+
+    // Step 4: call the API with that token
+    private void requestNotes(String token) {
+        notesApi.getNotes("Bearer " + token).enqueue(new Callback<List<Note>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Note>> call, @NonNull Response<List<Note>> response) {
+                List<Note> notes = response.body();
+                if (!response.isSuccessful() || notes == null) {
+                    statusText.setText("Server error: " + response.code());
+                    return;
+                }
+                statusText.setText(notes.size() + " notes");
+                noteAdapter.setNotes(notes);
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Note>> call, @NonNull Throwable t) {
+                showError(t);
+            }
+        });
+    }
+
     private void showUser() {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
             statusText.setText("Not signed in");
         } else {
-            statusText.setText("Signed in as " + user.getEmail());
+            signInButton.setVisibility(View.GONE);
+            loadNotes(user);
         }
     }
 
-    private void showError(Exception e) {
-        Log.e(TAG, "Sign-in failed", e);
-        statusText.setText("Sign-in failed: " + e.getMessage());
+    private void showError(Throwable e) {
+        Log.e(TAG, "Something failed", e);
+        statusText.setText("Error: " + e.getMessage());
     }
 }
